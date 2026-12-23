@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="map-overlay.css">
+  <title>Bosch Island Map</title>
+</head>
+<body>
+  <div class="map-overlay-shell">
+    <div class="map-overlay-titlebar">
+      <strong>Bosch Island</strong>
+      <div class="map-overlay-drag-handle" title="Hold and drag to move overlay">Drag</div>
+      <div class="map-overlay-title-actions">
+        <button id="overlay-lock-btn" type="button">Lock</button>
+        <button id="overlay-resize-btn" type="button">Resize</button>
+        <button id="overlay-layers-btn" type="button">Layers</button>
+        <button id="overlay-hide-btn" type="button">Hide</button>
+      </div>
+    </div>
+    <div class="overlay-zoom-controls">
+      <button id="overlay-zoom-out" type="button">-</button>
+      <button id="overlay-follow" type="button">Follow</button>
+      <button id="overlay-reset" type="button">Reset</button>
+      <button id="overlay-zoom-in" type="button">+</button>
+    </div>
+    <div id="overlay-layer-controls" class="overlay-layer-controls"></div>
+    <div id="overlay-status" class="overlay-status">Waiting for map state...</div>
+    <div id="overlay-map" class="overlay-map"></div>
+    <div id="overlay-controlled-resize" class="overlay-controlled-resize" title="Drag to resize map"></div>
+  </div>
+  <script src="map-tracker-data.js"></script>
+  <script src="map-overlay.js"></script>
+</body>
+</html>

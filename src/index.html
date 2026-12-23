@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; connect-src *; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Bosch Island</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Login / Setup screen -->
+  <div id="login-screen" class="screen">
+    <div class="login-shell">
+      <section class="login-art-panel" aria-hidden="true">
+        <div class="login-art-brand">
+          <span>Bosch Island</span>
+          <strong>Wild<br>by nature.<br>Together<br>by choice.</strong>
+          <small>Survival · Community · Evolution</small>
+        </div>
+        <div class="login-art-tagline">
+          <span>A living world</span>
+          <strong>Built to last</strong>
+        </div>
+      </section>
+      <section class="login-box" aria-label="Bosch Island authentication">
+      <div class="login-logo">
+        <span>Welcome to</span>
+        <strong>Bosch Island</strong>
+      </div>
+      <div class="login-sub">Choose a server and continue with Steam.</div>
+      <div id="steam-login-panel">
+        <div class="field-label">Servers</div>
+        <div id="login-server-list" class="server-list"></div>
+        <button id="steam-login-btn" type="button" class="steam-login-btn">Login with Steam</button>
+        <div id="server-picker" class="server-picker hidden">
+          <div class="field-label">Your Servers</div>
+          <div id="server-list" class="server-list"></div>
+        </div>
+        <div class="login-update-box">
+          <div>Having login issues?</div>
+          <button id="login-check-updates-btn" type="button" class="btn-sm">Check for Updates</button>
+        </div>
+      </div>
+      <div id="mfa-panel" class="mfa-panel hidden">
+        <div id="mfa-title" class="mfa-title">Verify your account</div>
+        <div id="mfa-instructions" class="mfa-copy"></div>
+        <div id="mfa-setup-panel" class="mfa-setup hidden">
+          <div class="mfa-qr-wrap">
+            <img id="mfa-qr" class="mfa-qr hidden" alt="Bosch Island Admin App 2FA QR code" />
+            <div id="mfa-qr-error" class="mfa-copy hidden">QR code unavailable. Use the setup key below.</div>
+          </div>
+          <div class="field-label">Setup Key</div>
+          <code id="mfa-secret" class="mfa-secret"></code>
+          <textarea id="mfa-otpauth" class="mfa-otpauth" readonly></textarea>
+        </div>
+        <input id="mfa-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+        <button id="mfa-submit-btn" type="button">Verify 2FA</button>
+        <button id="mfa-cancel-btn" type="button" class="mfa-secondary">Use another Steam account</button>
+      </div>
+      <div id="login-error" class="error-msg"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Custom prompt modal (replaces window.prompt which Electron doesn't support) -->
+  <div id="prompt-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:380px">
+      <div class="modal-header">
+        <span id="prompt-title">Input required</span>
+      </div>
+      <div id="prompt-message" style="margin-bottom:.75rem;color:var(--text-dim);font-size:.85rem"></div>
+      <input id="prompt-input" type="text" />
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="prompt-ok-btn">OK</button>
+        <button class="btn-sm" id="prompt-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="update-modal" class="modal-overlay hidden">
+    <div class="modal-box update-modal-box bosch-system-modal">
+      <div class="modal-header bosch-system-modal-header">
+        <div class="bosch-system-modal-title">
+          <span class="bosch-system-modal-icon bosch-system-modal-icon-update"></span>
+          <div>
+            <span>Bosch Island App Update</span>
+            <small>Manage the latest Bosch Island desktop version.</small>
+          </div>
+        </div>
+        <button class="modal-x-btn" id="update-close-btn" aria-label="Close update modal">✕</button>
+      </div>
+      <div class="bosch-system-modal-body">
+        <div id="update-modal-title" class="update-title">Update available</div>
+        <div id="update-modal-meta" class="update-meta"></div>
+        <div id="update-modal-notes" class="update-notes"></div>
+        <div id="update-modal-sha" class="update-sha hidden"></div>
+        <div id="update-progress-wrap" class="hidden update-progress-wrap">
+        <div class="update-progress-heading">
+          <span>Downloading…</span><span id="update-progress-pct">0%</span>
+        </div>
+        <div class="update-progress-track">
+          <div id="update-progress-bar"></div>
+        </div>
+      </div>
+      </div>
+      <div class="bosch-system-modal-footer">
+        <button class="btn-sm" id="update-later-btn">Later</button>
+        <button class="btn-primary" id="update-download-btn">Download Update</button>
+        <button class="btn-primary hidden" id="update-install-btn">Install &amp; Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="notifications-modal" class="modal-overlay hidden">
+    <div class="modal-box notifications-modal bosch-system-modal">
+      <div class="modal-header bosch-system-modal-header">
+        <div class="bosch-system-modal-title">
+          <span class="bosch-system-modal-icon bosch-system-modal-icon-notifications"></span>
+          <div>
+            <span>Notifications</span>
+            <small>Recent Bosch Island account and app messages.</small>
+          </div>
+        </div>
+        <button class="modal-x-btn" id="notifications-close-btn" aria-label="Close notifications">✕</button>
+      </div>
+      <div class="bosch-system-modal-body">
+        <div id="notifications-list" class="notifications-list"></div>
+      </div>
+      <div class="bosch-system-modal-footer">
+        <button class="btn-primary" id="notifications-read-all-btn">Mark all read</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="player-updates-modal" class="modal-overlay hidden">
+    <div class="modal-box player-updates-modal">
+      <div class="modal-header">
+        <span>Recent Bosch Island Updates</span>
+        <button class="btn-sm" id="player-updates-close-btn">Close</button>
+      </div>
+      <div id="player-updates-modal-list" class="player-updates-modal-list"></div>
+    </div>
+  </div>
+
+  <div id="map-tracker-gift-modal" class="modal-overlay hidden">
+    <div class="modal-box map-tracker-gift-modal">
+      <div class="modal-header">
+        <span>Gift Map Tracker</span>
+        <button class="btn-sm" id="map-tracker-gift-close-btn">Close</button>
+      </div>
+      <p id="map-tracker-gift-modal-note" class="map-tracker-gift-copy">Send lifetime Map Tracker access to another Steam account.</p>
+      <div class="map-tracker-gift-stats">
+        <div>
+          <span>Available Points</span>
+          <strong id="map-tracker-gift-points">0</strong>
+        </div>
+        <div>
+          <span>Gift Cost</span>
+          <strong id="map-tracker-gift-cost">50,000</strong>
+        </div>
+        <div>
+          <span>Gift Limit</span>
+          <strong id="map-tracker-gift-limit">2 / 24h</strong>
+        </div>
+      </div>
+      <div class="field-label">Recipient SteamID</div>
+      <input id="map-tracker-gift-steam" type="text" inputmode="numeric" maxlength="17" placeholder="7656119..." />
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="map-tracker-gift-confirm-btn">Send Gift</button>
+        <button class="btn-sm" id="map-tracker-gift-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="announce-modal" class="modal-overlay hidden">
+    <div class="modal-box bosch-system-modal announce-modal-box">
+      <div class="modal-header bosch-system-modal-header">
+        <div class="bosch-system-modal-title">
+          <span class="bosch-system-modal-icon announce-modal-icon"></span>
+          <div>
+            <span>Server Announcement</span>
+            <small>Select a saved preset or write a custom message.</small>
+          </div>
+        </div>
+        <button class="modal-x-btn" id="announce-modal-close-btn" aria-label="Close announcement modal">✕</button>
+      </div>
+      <div class="bosch-system-modal-body announce-modal-body">
+        <section class="announce-modal-section">
+          <div class="announce-modal-section-head">
+            <strong>Saved Presets</strong>
+            <small>Click a preset to load it into the announcement field.</small>
+          </div>
+          <div id="announce-modal-list" class="announce-modal-list"></div>
+        </section>
+        <section class="announce-modal-section">
+          <label class="field-label" for="announce-modal-input">Announcement message</label>
+          <textarea id="announce-modal-input" rows="4" placeholder="Type a server announcement..."></textarea>
+        </section>
+      </div>
+      <div class="bosch-system-modal-footer announce-modal-footer">
+        <button class="btn-sm" id="announce-modal-cancel-btn" type="button">Cancel</button>
+        <button class="btn-primary" id="announce-modal-send-btn" type="button">Send Announcement</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-settings-modal" class="modal-overlay hidden">
+    <div class="modal-box app-settings-modal-box bosch-system-modal">
+      <div class="modal-header bosch-system-modal-header">
+        <div class="bosch-system-modal-title">
+          <span class="bosch-system-modal-icon bosch-system-modal-icon-settings"></span>
+          <div>
+            <span>App Settings</span>
+            <small>Configure application behaviour and preferences.</small>
+          </div>
+        </div>
+        <button class="modal-x-btn" id="app-settings-close-btn" aria-label="Close app settings">✕</button>
+      </div>
+      <div class="bosch-system-modal-body app-settings-body">
+        <section class="settings-modal-section">
+          <span class="settings-modal-section-label">General</span>
+          <div class="settings-modal-row settings-modal-row-stacked">
+            <div>
+              <label class="env-label" for="close-action-select">When closing the app</label>
+              <p class="env-hint">Choose what Bosch Island should do when the window is closed.</p>
+            </div>
+            <select id="close-action-select">
+            <option value="tray">Minimize to tray</option>
+            <option value="quit">Close app completely</option>
+          </select>
+          <p class="env-hint">You can change this later if you used "Remember my choice" on the close prompt.</p>
+        </div>
+        </section>
+        <section class="settings-modal-section">
+          <span class="settings-modal-section-label">Performance</span>
+          <label class="settings-modal-toggle">
+            <span>
+              <strong>Disable Hardware Acceleration</strong>
+              <small>May reduce GPU-related stutter while playing. Restart Bosch Island after changing this setting.</small>
+            </span>
+            <input id="hardware-acceleration-disabled" type="checkbox">
+          </label>
+        </section>
+        <section class="settings-modal-section">
+          <span class="settings-modal-section-label">In-Game</span>
+          <label class="settings-modal-toggle">
+            <span>
+              <strong>Voice Status</strong>
+              <small>Show voice connection and speaking status while playing The Isle.</small>
+            </span>
+            <input id="voice-overlay-enabled" type="checkbox" checked>
+          </label>
+          <p id="voice-overlay-status" class="env-hint">Checking overlay status...</p>
+        </section>
+        <section class="settings-modal-section">
+          <span class="settings-modal-section-label">Map Overlay</span>
+          <label class="settings-modal-toggle">
+            <span>
+              <strong>Lock Overlay In Game</strong>
+              <small>Let mouse movement and clicks pass through the map overlay while playing.</small>
+            </span>
+            <input id="map-overlay-locked" type="checkbox">
+          </label>
+          <div class="map-overlay-settings">
+          <strong>Overlay Shortcut</strong>
+          <span class="env-hint">Keyboard shortcut used to show or hide the floating map overlay.</span>
+          <input id="map-overlay-shortcut-input" type="text" placeholder="Ctrl+Shift+M" readonly />
+        </div>
+          <div class="map-overlay-settings">
+          <strong>Lock / Unlock Shortcut</strong>
+          <span class="env-hint">Keyboard shortcut used to toggle click-through mode while in game.</span>
+          <input id="map-overlay-lock-shortcut-input" type="text" placeholder="Ctrl+Shift+L" readonly />
+        </div>
+        </section>
+      </div>
+      <div class="bosch-system-modal-footer">
+        <button class="btn-sm" id="app-settings-cancel-btn">Cancel</button>
+        <button class="btn-primary" id="app-settings-save-btn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="event-details-modal" class="modal-overlay hidden">
+    <div class="modal-box event-details-modal" role="dialog" aria-modal="true" aria-labelledby="event-details-title">
+      <div class="modal-header">
+        <span id="event-details-title">Event Details</span>
+        <button class="btn-sm" id="event-details-close-btn">Close</button>
+      </div>
+      <div id="event-details-content" class="event-details-content"></div>
+    </div>
+  </div>
+
+  <div id="changelog-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:560px">
+      <div class="modal-header">
+        <span>Post Development Update</span>
+        <button class="btn-sm" id="changelog-modal-close-btn">Close</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.75rem;margin-top:.5rem">
+        <div style="display:flex;gap:.75rem">
+          <div style="flex:1">
+            <label class="env-label">Title</label>
+            <input id="changelog-title-input" type="text" maxlength="200" placeholder="e.g. Voice improvements" style="width:100%" />
+          </div>
+          <div>
+            <label class="env-label">Category</label>
+            <select id="changelog-category-input">
+              <option value="update">Update</option>
+              <option value="feature">Feature</option>
+              <option value="fix">Fix</option>
+              <option value="improvement">Improvement</option>
+              <option value="notice">Notice</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="env-label">Details</label>
+          <textarea id="changelog-body-input" maxlength="5000" placeholder="What changed? What was fixed? What's new?" style="width:100%;height:160px;resize:vertical"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="changelog-submit-btn">Post Update</button>
+        <button class="btn-sm" id="changelog-modal-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="script-review-modal" class="modal-overlay hidden">
+    <div class="modal-box script-review-box">
+      <div class="modal-header">
+        <span>Review Sanctuary Settings Change</span>
+        <button class="btn-sm" id="script-review-close-btn" title="Close">×</button>
+      </div>
+      <div id="script-review-meta" class="script-pending-meta"></div>
+      <div class="script-review-split">
+        <div>
+          <div class="script-review-panel-title">Current Live Settings</div>
+          <div id="script-review-before" class="script-review-column"></div>
+        </div>
+        <div>
+          <div class="script-review-panel-title">Proposed Settings</div>
+          <div id="script-review-after" class="script-review-column"></div>
+        </div>
+      </div>
+      <div class="script-pending-actions">
+        <button class="btn-primary" id="sanc-script-approve-btn">Approve</button>
+        <button class="btn-sm" id="sanc-script-reject-btn">Reject</button>
+        <button class="btn-sm" id="sanc-script-cancel-review-btn">Cancel My Review</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="script-settings-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Sanctuary Anti-Camping Settings</span>
+        <button class="btn-sm" id="script-settings-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Core Rules</div>
+      <p class="env-hint">These decide who is monitored and how often sanctuary pressure is applied.</p>
+      <div class="script-form-grid">
+        <div>
+          <label class="env-label">Detection buffer outside sanctuary</label>
+          <input id="sanc-script-radius-buffer" type="number" min="0" max="100000" step="500" value="10000" />
+        </div>
+        <div>
+          <label class="env-label">Growth threshold (%)</label>
+          <input id="sanc-script-growth-threshold" type="number" min="0" max="100" step="1" value="50" />
+        </div>
+        <div>
+          <label class="env-label">Entry warning delay seconds</label>
+          <input id="sanc-script-debuff-delay" type="number" min="0" max="7200" step="30" value="300" />
+        </div>
+        <div>
+          <label class="env-label">Cooldown minutes</label>
+          <input id="sanc-script-cooldown-minutes" type="number" min="0" max="360" step="5" value="75" />
+        </div>
+        <div>
+          <label class="env-label">Outside grace seconds</label>
+          <input id="sanc-script-outside-grace" type="number" min="0" max="1800" step="10" value="120" />
+        </div>
+        <div>
+          <label class="env-label">Pressure interval seconds</label>
+          <input id="sanc-script-pressure-interval" type="number" min="5" max="600" step="5" value="30" />
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Debuff Stages</div>
+      <p class="env-hint">Each stage starts after the player has stayed inside a sanctuary for the configured time. Amounts are drained every pressure interval.</p>
+      <div class="script-stage-grid">
+        <div class="script-stage-card">
+          <div class="script-stage-title">Stage 1 - Soft Warning</div>
+          <div class="script-stage-fields">
+            <div>
+              <label class="env-label">Starts after seconds</label>
+              <input id="sanc-script-stage1-seconds" type="number" min="0" max="7200" step="30" value="300" />
+            </div>
+            <div>
+              <label class="env-label">Add debuff</label>
+              <div class="script-add-row">
+                <select id="sanc-script-stage1-add"></select>
+                <button class="btn-sm" type="button" data-sanc-add-stage="1">Add</button>
+              </div>
+            </div>
+          </div>
+          <div id="sanc-script-stage1-list" class="script-debuff-list"></div>
+        </div>
+        <div class="script-stage-card">
+          <div class="script-stage-title">Stage 2 - Medium Pressure</div>
+          <div class="script-stage-fields">
+            <div>
+              <label class="env-label">Starts after seconds</label>
+              <input id="sanc-script-stage2-seconds" type="number" min="0" max="7200" step="30" value="600" />
+            </div>
+            <div>
+              <label class="env-label">Add debuff</label>
+              <div class="script-add-row">
+                <select id="sanc-script-stage2-add"></select>
+                <button class="btn-sm" type="button" data-sanc-add-stage="2">Add</button>
+              </div>
+            </div>
+          </div>
+          <div id="sanc-script-stage2-list" class="script-debuff-list"></div>
+        </div>
+        <div class="script-stage-card">
+          <div class="script-stage-title">Stage 3 - Strong Pressure</div>
+          <div class="script-stage-fields">
+            <div>
+              <label class="env-label">Starts after seconds</label>
+              <input id="sanc-script-stage3-seconds" type="number" min="0" max="7200" step="30" value="900" />
+            </div>
+            <div>
+              <label class="env-label">Add debuff</label>
+              <div class="script-add-row">
+                <select id="sanc-script-stage3-add"></select>
+                <button class="btn-sm" type="button" data-sanc-add-stage="3">Add</button>
+              </div>
+            </div>
+          </div>
+          <div id="sanc-script-stage3-list" class="script-debuff-list"></div>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Species Enforcement</div>
+      <p class="env-hint">Checked means the sanctuary rule is enforced for that species. Unchecked means they are exempt.</p>
+      <div class="script-check-grid">
+        <label class="voice-toggle-label"><input type="checkbox" id="sanc-script-enforce-hypsi" checked><span>Hypsi</span></label>
+        <label class="voice-toggle-label"><input type="checkbox" id="sanc-script-enforce-troodon" checked><span>Troodon</span></label>
+        <label class="voice-toggle-label"><input type="checkbox" id="sanc-script-enforce-pteranodon" checked><span>Pteranodon</span></label>
+        <label class="voice-toggle-label"><input type="checkbox" id="sanc-script-enforce-herrera" checked><span>Herrera</span></label>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="sanc-script-save-btn">Save Settings</button>
+        <button class="btn-sm" id="script-settings-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameplay-rules-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Gameplay Rules Settings</span>
+        <button class="btn-sm" id="gameplay-rules-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Core Controls</div>
+      <p class="env-hint">Mutation availability is also written to Game.ini. Group limits patch the game's native max group size allowance.</p>
+      <div class="script-form-grid">
+        <label class="voice-toggle-label"><input type="checkbox" id="gameplay-rules-enabled" checked><span>Enable gameplay rules monitor</span></label>
+        <label class="voice-toggle-label"><input type="checkbox" id="gameplay-mutations-enabled" checked><span>Enable mutations</span></label>
+        <label class="voice-toggle-label"><input type="checkbox" id="gameplay-group-limits-enabled" checked><span>Enable group limits</span></label>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Mixed Groups</div>
+      <p class="env-hint">Allow every dinosaur class to group together and set one total group cap.</p>
+      <div class="script-form-grid">
+        <label class="voice-toggle-label"><input type="checkbox" id="gameplay-mixed-groups-enabled"><span>Enable mixed dinosaur groups</span></label>
+        <label>
+          <span>Mixed group cap</span>
+          <input id="gameplay-mixed-group-limit" type="number" min="1" max="100" value="8" />
+        </label>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Allowed Mutations</div>
+      <p class="env-hint">Unchecked mutations are blocked in the admin UI and cleared from live players by the gameplay rules monitor.</p>
+      <div id="gameplay-mutation-list" class="gameplay-mutation-list"></div>
+      <div class="section-title" style="margin-top:1rem">Dinosaur Group Limits</div>
+      <p class="env-hint">Choose a dinosaur and the maximum allowed members for that species in one group.</p>
+      <div class="script-add-row">
+        <select id="gameplay-group-species"></select>
+        <input id="gameplay-group-limit" type="number" min="1" max="100" value="4" style="max-width:7rem" />
+        <button class="btn-sm" id="gameplay-group-add-btn" type="button">Add Limit</button>
+      </div>
+      <div id="gameplay-group-limits-list" class="script-debuff-list" style="margin-top:.75rem"></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="gameplay-rules-save-btn">Save Settings</button>
+        <button class="btn-sm" id="gameplay-rules-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="points-service-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Points Service Settings</span>
+        <button class="btn-sm" id="points-service-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Reward Timing</div>
+      <p class="env-hint">Players receive the configured points for their current dinosaur class each interval while online.</p>
+      <div class="script-form-grid">
+        <div>
+          <label class="env-label">Interval seconds</label>
+          <input id="points-service-interval" type="number" min="60" step="30" value="300" />
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Dino Rewards</div>
+      <p class="env-hint">Each value is clamped server-side between 200 and 300 points.</p>
+      <div id="points-service-rewards-list" class="points-rewards-list"></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="points-service-save-btn">Save Settings</button>
+        <button class="btn-sm" id="points-service-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="weather-cycle-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Weather Cycle Settings</span>
+        <button class="btn-sm" id="weather-cycle-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Cycle Timing</div>
+      <p class="env-hint">Weather changes after a random duration between the min and max values, then the selected preset is held against native weather drift.</p>
+      <div class="script-form-grid">
+        <div>
+          <label class="env-label">Min duration seconds</label>
+          <input id="weather-cycle-min-duration" type="number" min="300" step="60" value="1800" />
+        </div>
+        <div>
+          <label class="env-label">Max duration seconds</label>
+          <input id="weather-cycle-max-duration" type="number" min="300" step="60" value="2700" />
+        </div>
+        <div>
+          <label class="env-label">Reapply seconds</label>
+          <input id="weather-cycle-reapply-seconds" type="number" min="60" step="30" value="150" />
+        </div>
+        <label class="toggle-row">
+          <input id="weather-cycle-reapply-enabled" type="checkbox" checked />
+          Reapply selected weather while cycle is active
+        </label>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Preset Weights</div>
+      <p class="env-hint">Higher values make a preset more common. Set a weight to 0 to disable that preset.</p>
+      <div id="weather-cycle-weights-list" class="points-rewards-list"></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="weather-cycle-save-btn">Save Settings</button>
+        <button class="btn-sm" id="weather-cycle-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="species-control-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Species Control Settings</span>
+        <button class="btn-sm" id="species-control-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Population Limits</div>
+      <p class="env-hint">Use exact dino class names from AllowedClasses. A species is disabled for nesting when its live count reaches the configured limit.</p>
+      <div class="script-form-grid">
+        <div>
+          <label class="env-label">Check interval seconds</label>
+          <input id="species-control-interval" type="number" min="5" step="5" value="30" />
+        </div>
+        <div>
+          <label class="env-label">Baby growth min</label>
+          <input id="species-control-baby-min" type="number" min="0" max="1" step="0.01" value="0.01" />
+        </div>
+        <div>
+          <label class="env-label">Baby growth max</label>
+          <input id="species-control-baby-max" type="number" min="0" max="1" step="0.01" value="0.09" />
+        </div>
+        <div>
+          <label class="env-label">Baby overflow trigger</label>
+          <input id="species-control-baby-trigger" type="number" min="0" max="1" step="0.01" value="0.25" />
+        </div>
+        <div>
+          <label class="env-label">Cull cooldown seconds</label>
+          <input id="species-control-cull-cooldown" type="number" min="0" step="30" value="300" />
+        </div>
+      </div>
+      <label class="env-label" style="margin-top:1rem">Limits JSON</label>
+      <textarea id="species-control-limits-json" rows="12" spellcheck="false" style="width:100%;font-family:monospace;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:.65rem"></textarea>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="species-control-save-btn">Save Settings</button>
+        <button class="btn-sm" id="species-control-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="server-restart-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Server Restart Settings</span>
+        <button class="btn-sm" id="server-restart-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Schedule</div>
+      <p class="env-hint">Times use the selected server's local clock. Each restart saves the server, holds it offline, then lets the watchdog start it normally.</p>
+      <div class="script-form-grid">
+        <label class="voice-toggle-label"><input type="checkbox" id="server-restart-enabled" checked><span>Enable scheduled restarts</span></label>
+        <div>
+          <label class="env-label">Restart times</label>
+          <input id="server-restart-times" type="text" value="00:00, 06:00, 18:00" />
+        </div>
+        <div>
+          <label class="env-label">Offline hold minutes</label>
+          <input id="server-restart-hold-minutes" type="number" min="1" max="30" step="1" value="5" />
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Player Warnings</div>
+      <div class="script-form-grid">
+        <div>
+          <label class="env-label">10 minute warning</label>
+          <textarea id="server-restart-warning-10" rows="3" maxlength="300"></textarea>
+        </div>
+        <div>
+          <label class="env-label">5 minute warning</label>
+          <textarea id="server-restart-warning-5" rows="3" maxlength="300"></textarea>
+        </div>
+        <div>
+          <label class="env-label">1 minute warning</label>
+          <textarea id="server-restart-warning-1" rows="3" maxlength="300"></textarea>
+        </div>
+        <div>
+          <label class="env-label">Restarting now message</label>
+          <textarea id="server-restart-warning-0" rows="3" maxlength="300"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="server-restart-save-btn">Save Settings</button>
+        <button class="btn-sm" id="server-restart-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="species-group-limits-modal" class="modal-overlay hidden">
+    <div class="modal-box script-settings-box">
+      <div class="modal-header">
+        <span>Species Group Limits Settings</span>
+        <button class="btn-sm" id="species-group-limits-close-btn" title="Close">×</button>
+      </div>
+      <div class="section-title">Group Cap Sweep</div>
+      <p class="env-hint">Sets GeneralSettings.MaxGroupSize for each live pawn and reapplies after respawn. This does not enable mixed-species grouping.</p>
+      <div class="script-form-grid">
+        <label class="voice-toggle-label"><input type="checkbox" id="species-group-limits-enabled" checked><span>Enable group caps</span></label>
+        <div>
+          <label class="env-label">Sweep interval ms</label>
+          <input id="species-group-limits-interval" type="number" min="1000" max="60000" step="500" value="5000" />
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1rem">Per-Species Limits</div>
+      <p class="env-hint">Each value is clamped server-side between 1 and 100.</p>
+      <div id="species-group-limits-list" class="script-debuff-list" style="margin-top:.75rem"></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem">
+        <button class="btn-primary" id="species-group-limits-save-btn">Save Settings</button>
+        <button class="btn-sm" id="species-group-limits-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <div id="app-screen" class="screen hidden">
+    <aside class="sidebar">
+      <div class="sidebar-title">
+        <span>Bosch Island</span>
+      </div>
+      <div id="view-as-wrap" class="view-as hidden">
+        <label for="view-as-role">View as</label>
+        <select id="view-as-role">
+          <option value="owner">Owner</option>
+          <option value="lead_admin">Lead Admin</option>
+          <option value="admin">Admin</option>
+          <option value="trial_admin">Trial Admin</option>
+          <option value="player">Player</option>
+        </select>
+      </div>
+      <nav>
+        <div class="nav-section-label">Main</div>
+        <a class="nav-item nav-home-link" data-tab="home">Home <span id="nav-home-badge" class="nav-pending-dot hidden"></span></a>
+        <a class="nav-item" data-tab="dailyreward">Daily Reward</a>
+        <a class="nav-item active" data-tab="dashboard">Dashboard</a>
+        <a class="nav-item" data-tab="players">Players</a>
+        <a class="nav-item" data-tab="storage">Storage</a>
+        <a class="nav-item" data-tab="serverload">Server Load</a>
+        <a class="nav-item" data-tab="maptracker">Map Tracker</a>
+        <a class="nav-item" data-tab="environment">Environment</a>
+        <a class="nav-item" data-tab="ai">AI</a>
+        <a class="nav-item" data-tab="scripts">Scripts <span id="nav-scripts-pending" class="nav-pending-dot hidden">!</span></a>
+        <a class="nav-item" data-tab="bans">Bans</a>
+        <a class="nav-item" data-tab="adminlog">Points Payout Events</a>
+        <div class="nav-section-label nav-section-extras">Extras</div>
+        <a class="nav-item" data-tab="airdrops">Airdrops</a>
+        <a class="nav-item" data-tab="voice">Voice</a>
+        <a class="nav-item" id="nav-admins" data-tab="admins" style="display:none">Admins</a>
+        <a class="nav-item" id="nav-analytics" data-tab="analytics" style="display:none">Analytics</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-server-card">
+          <span>Server</span>
+          <strong id="sidebar-current-server-name">Bosch Island</strong>
+          <em id="sidebar-current-server-state">Online</em>
+        </div>
+        <div id="conn-status" class="conn-status conn-ok">● Connected</div>
+        <button class="btn-sm" id="check-updates-btn">Check Updates</button>
+        <button class="btn-sm" id="app-settings-btn">App Settings</button>
+        <button class="btn-sm" id="sidebar-signout-btn">Sign Out</button>
+        <div class="sidebar-tagline">A living world<br />built to last</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="app-command-bar">
+        <div class="command-server-control">
+          <span class="command-status-dot"></span>
+          <select id="current-server-select"></select>
+          <span id="current-server-badge">Connected</span>
+        </div>
+        <div class="command-telemetry">
+          <span><strong id="command-players">-</strong><small>Players</small></span>
+          <span><strong id="command-fps">-</strong><small>FPS</small></span>
+          <span><strong id="command-cpu">-</strong><small>CPU</small></span>
+          <span><strong id="command-gpu">-</strong><small>GPU</small></span>
+          <span><strong id="command-lat">-</strong><small>LAT</small></span>
+        </div>
+        <label class="command-search">
+          <span></span>
+          <input id="command-search-input" type="search" placeholder="Search players, IDs, commands..." aria-label="Search players, IDs, commands" />
+          <kbd>Ctrl K</kbd>
+        </label>
+        <button class="command-notifications notification-button" id="notifications-btn" type="button" aria-label="Notifications">
+          <span></span>
+          <em id="notifications-badge" class="notification-badge hidden">0</em>
+        </button>
+        <div class="command-user">
+          <span class="command-avatar"></span>
+          <strong id="nav-name"></strong>
+          <span id="nav-role-badge" class="badge"></span>
+        </div>
+      </header>
+      <div id="update-banner" class="update-banner hidden">
+        <div>
+          <strong id="update-banner-title">Update available</strong>
+          <span id="update-banner-text"></span>
+        </div>
+        <div class="update-banner-actions">
+          <button class="btn-primary" id="update-banner-details-btn">Details</button>
+          <button class="btn-sm" id="update-banner-dismiss-btn">Dismiss</button>
+        </div>
+      </div>
+      <div id="tab-home" class="tab hidden">
+        <div id="player-home-view" class="player-home">
+          <section class="player-home-hero">
+            <div class="player-home-hero-copy">
+              <span>Welcome Back,</span>
+              <h1 id="player-home-name">Bosch Island</h1>
+              <p>Bosch Island</p>
+              <blockquote>"Some places change you."</blockquote>
+            </div>
+            <div class="player-home-hero-motto">
+              <span>Play</span>
+              <span>Survive</span>
+              <span>Evolve</span>
+            </div>
+            <div class="player-home-hero-selectors">
+              <span id="player-home-server">Server</span>
+              <span id="player-home-map">Map</span>
+              <span id="player-home-status">Status</span>
+              <button class="btn-sm" id="player-home-refresh-btn" type="button">↻ Refresh</button>
+            </div>
+          </section>
+
+          <section class="player-home-stats">
+            <article class="player-home-stat player-stat-dino">
+              <span class="player-home-stat-icon"></span>
+              <div>
+                <span class="player-home-stat-label">Current Dino</span>
+                <strong id="player-stat-dino">-</strong>
+                <small id="player-stat-growth">-</small>
+              </div>
+            </article>
+            <article class="player-home-stat player-stat-storage">
+              <span class="player-home-stat-icon"></span>
+              <div>
+                <span class="player-home-stat-label">Storage</span>
+                <strong id="player-stat-storage">-</strong>
+                <small>Slots Used</small>
+              </div>
+            </article>
+            <article class="player-home-stat player-stat-points">
+              <span class="player-home-stat-icon"></span>
+              <div>
+                <span class="player-home-stat-label">Points</span>
+                <strong id="player-stat-points">-</strong>
+                <small>Available</small>
+              </div>
+            </article>
+            <article class="player-home-stat player-stat-map">
+              <span class="player-home-stat-icon"></span>
+              <div>
+                <span class="player-home-stat-label">Map Tracker</span>
+                <strong id="player-stat-map">-</strong>
+                <small id="player-stat-map-note">-</small>
+              </div>
+            </article>
+            <article class="player-home-stat player-stat-voice">
+              <span class="player-home-stat-icon"></span>
+              <div>
+                <span class="player-home-stat-label">Voice</span>
+                <strong id="player-stat-voice">-</strong>
+                <small id="player-stat-voice-note">-</small>
+              </div>
+            </article>
+          </section>
+
+          <section class="player-home-grid">
+            <article class="dashboard-panel player-updates-panel">
+              <header>
+                <div>
+                  <span class="panel-heading-icon"></span>
+                  <strong>Latest Updates</strong>
+                  <small>Recent Bosch Island changes.</small>
+                </div>
+                <button class="btn-sm" id="player-home-view-changelog-btn" type="button">View All →</button>
+              </header>
+              <div id="player-home-updates" class="player-home-updates"></div>
+            </article>
+
+            <article class="dashboard-panel player-server-panel">
+              <header>
+                <div>
+                  <span class="panel-heading-icon"></span>
+                  <strong>Server Information</strong>
+                </div>
+              </header>
+              <div id="player-home-server-info" class="dashboard-info-list player-home-server-info"></div>
+            </article>
+          </section>
+
+          <section class="player-home-lower-grid">
+            <article class="dashboard-panel player-storage-panel">
+              <header>
+                <div>
+                  <span class="panel-heading-icon"></span>
+                  <strong>Storage Summary</strong>
+                  <small>Your stored dinosaurs and available slots.</small>
+                </div>
+                <button class="btn-sm" id="player-home-storage-btn" type="button">Open Storage →</button>
+              </header>
+              <div id="player-home-storage-summary" class="player-home-storage-summary"></div>
+            </article>
+            <article class="dashboard-panel dashboard-community-card player-home-community-card">
+              <div>
+                <strong>The Isle<br />Lives Here</strong>
+                <span>Community · Survival · Evolution</span>
+                <p>"More than a server.<br />A community."</p>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="full-changelog-view" class="full-changelog-view">
+          <div class="page-header">
+            <div>
+              <h1>Development Changelog</h1>
+              <p class="page-subtitle">Server updates, fixes, and new features posted by the team.</p>
+            </div>
+            <button class="btn-primary owner-only hidden" id="changelog-add-btn">+ Post Update</button>
+          </div>
+          <div id="changelog-feed" class="changelog-feed">
+            <div class="changelog-empty">No updates posted yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-dailyreward" class="tab hidden">
+        <section class="daily-reward-banner">
+          <div class="daily-reward-banner-copy">
+            <span>Daily Reward</span>
+            <h1>Claim Your<br>Daily Bonus</h1>
+            <blockquote>"Return each day. Build the streak."</blockquote>
+          </div>
+          <button class="btn-sm daily-reward-refresh" id="daily-reward-refresh-btn" type="button">Refresh</button>
+        </section>
+
+        <section class="daily-reward-summary">
+          <article class="daily-reward-card daily-reward-card-streak">
+            <span>Current Streak</span>
+            <strong id="daily-reward-streak">-</strong>
+            <small>Build your streak by claiming once each day.</small>
+          </article>
+          <article class="daily-reward-card daily-reward-card-today">
+            <span>Today's Reward</span>
+            <strong id="daily-reward-amount">-</strong>
+            <small id="daily-reward-status">Checking your claim window...</small>
+            <small id="daily-reward-bonus" class="hidden"></small>
+            <button class="btn-primary" id="daily-reward-claim-btn" type="button">Claim Reward</button>
+          </article>
+          <article class="daily-reward-card daily-reward-card-status">
+            <span>Claim Status</span>
+            <strong class="daily-reward-state"><i></i><span id="daily-reward-claim-state">Checking</span></strong>
+            <small id="daily-reward-requirement">Loading claim rules...</small>
+            <div class="daily-reward-meta">
+              <div>
+                <span>Server</span>
+                <strong id="daily-reward-server">Bosch Island</strong>
+              </div>
+              <div>
+                <span>Map</span>
+                <strong id="daily-reward-map">Gateway</strong>
+              </div>
+              <div>
+                <span>Current Dinosaur</span>
+                <strong id="daily-reward-dino">Checking...</strong>
+              </div>
+            </div>
+            <small id="daily-reward-online-state">Looking for your live character.</small>
+          </article>
+        </section>
+
+        <section class="daily-reward-info-strip">
+          <strong id="daily-reward-info-title">How It Works</strong>
+          <p id="daily-reward-message">Rewards reset daily. Missing a day resets the streak back to day 1.</p>
+        </section>
+
+        <article class="dashboard-panel daily-reward-tiers-panel">
+          <header>
+            <div>
+              <span class="panel-heading-icon"></span>
+              <strong>Weekly Streak</strong>
+              <small>Claim each day to progress through the weekly reward cycle.</small>
+            </div>
+          </header>
+          <div id="daily-reward-tiers" class="daily-reward-tiers">
+            <div class="changelog-empty">Loading rewards...</div>
+          </div>
+        </article>
+      </div>
+
+      <div id="tab-storage" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Dinosaur Storage</h1>
+            <p class="page-subtitle">View your stored dinosaurs, inspect details, load dinosaurs and manage storage capacity.</p>
+          </div>
+          <div class="storage-header-actions">
+            <button class="btn-sm" id="storage-refresh-btn">Refresh</button>
+            <button class="btn-primary" id="storage-buy-slot-btn">Purchase Slot</button>
+          </div>
+        </div>
+        <div class="stats-row storage-stats-row">
+          <div class="stat-card">
+            <div class="stat-value" id="storage-slots-used">-</div>
+            <div class="stat-label">Slots Used</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="storage-dinos-stored">-</div>
+            <div class="stat-label">Dinos Stored</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="storage-prime-count">-</div>
+            <div class="stat-label">Prime Dinosaurs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="storage-points">-</div>
+            <div class="stat-label">Points Available</div>
+          </div>
+        </div>
+        <div class="storage-admin-card storage-admin-only hidden">
+          <div>
+            <div class="section-title">Admin Store Tool</div>
+            <p class="page-subtitle">Spawn in on the dino you want to store, set growth, skin, mutations and vitals in-game, then store that live dino against a target SteamID.</p>
+          </div>
+          <div class="storage-admin-form">
+            <div>
+              <label class="env-label" for="storage-admin-server-select">Destination server</label>
+              <select id="storage-admin-server-select"></select>
+            </div>
+            <div>
+              <label class="env-label" for="storage-admin-steam-input">Target SteamID</label>
+              <input id="storage-admin-steam-input" type="text" inputmode="numeric" maxlength="17" placeholder="7656119..." />
+            </div>
+            <label class="storage-admin-option">
+              <input id="storage-admin-override-mutations" type="checkbox" />
+              Override stored mutations with current app selections
+            </label>
+            <button class="btn-primary" id="storage-admin-store-btn">Store Current Dino</button>
+          </div>
+          <div id="storage-admin-result" class="storage-admin-result hidden"></div>
+        </div>
+        <div class="storage-grid-heading">
+          <div class="section-title">Your Dinosaurs</div>
+        </div>
+        <div id="storage-slots-grid" class="storage-grid"></div>
+        <div id="storage-empty" class="empty-msg hidden">No storage slots yet. Purchase a slot to get started.</div>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="tab-dashboard" class="tab active dashboard-redesign">
+        <section class="dashboard-hero">
+          <div class="dashboard-hero-copy">
+            <span>Welcome Back,</span>
+            <h1 id="dashboard-hero-name">Bosch Island</h1>
+            <p>Bosch Island Admin Panel</p>
+            <blockquote>"Some places change you."</blockquote>
+          </div>
+          <div class="dashboard-hero-motto">
+            <span>Preserve</span>
+            <span>Evolve</span>
+            <span>Survive</span>
+          </div>
+          <div class="dashboard-hero-selectors">
+            <span id="dashboard-hero-server">Server</span>
+            <span id="dashboard-hero-map">Map</span>
+            <span id="dashboard-hero-version">Version</span>
+            <button class="btn-sm" id="dashboard-refresh-btn" type="button">↻ Refresh</button>
+          </div>
+        </section>
+
+        <section class="dashboard-stats">
+          <article class="dashboard-stat stat-players">
+            <span class="dashboard-stat-icon"></span>
+            <div>
+              <span class="dashboard-stat-label">Online Players</span>
+              <strong id="stat-players">-</strong>
+              <small id="dashboard-players-note">-</small>
+            </div>
+          </article>
+          <article class="dashboard-stat stat-ai">
+            <span class="dashboard-stat-icon"></span>
+            <div>
+              <span class="dashboard-stat-label">AI Status</span>
+              <strong id="stat-ai">-</strong>
+              <small id="dashboard-ai-note">-</small>
+            </div>
+          </article>
+          <article class="dashboard-stat stat-kills">
+            <span class="dashboard-stat-icon"></span>
+            <div>
+              <span class="dashboard-stat-label">Kills (24h)</span>
+              <strong id="stat-kills">-</strong>
+              <small id="dashboard-kills-note">-</small>
+            </div>
+          </article>
+          <article class="dashboard-stat stat-exploits" id="stat-exploits-card">
+            <span class="dashboard-stat-icon"></span>
+            <div>
+              <span class="dashboard-stat-label">Exploits (24h)</span>
+              <strong id="stat-exploits">-</strong>
+              <small id="dashboard-exploits-note">-</small>
+            </div>
+          </article>
+          <article class="dashboard-stat stat-server">
+            <span class="dashboard-stat-icon"></span>
+            <div>
+              <span class="dashboard-stat-label">Server Status</span>
+              <strong id="dashboard-server-status">-</strong>
+              <small id="dashboard-server-note">-</small>
+            </div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="dashboard-panel dashboard-quick-panel">
+            <header>
+              <div>
+                <span class="panel-heading-icon"></span>
+                <strong>Quick Actions</strong>
+                <small>Common admin tools for fast control.</small>
+              </div>
+              <button class="btn-sm" type="button" id="dashboard-customise-actions-btn">Customise →</button>
+            </header>
+            <div class="dashboard-action-grid">
+              <button type="button" class="action-announce" id="announce-btn"><span></span>Announce</button>
+              <button type="button" class="action-kick" id="dashboard-kick-player-btn"><span></span>Kick Player</button>
+              <button type="button" class="action-ban" id="dashboard-ban-player-btn"><span></span>Ban Player</button>
+              <button type="button" class="action-restart" id="dashboard-restart-ai-btn"><span></span>Restart AI</button>
+              <button type="button" class="action-corpses" id="dashboard-clear-corpses-btn"><span></span>Clear Corpses</button>
+              <button type="button" class="action-save" id="dashboard-save-world-btn"><span></span>Save World</button>
+            </div>
+            <div class="dashboard-announce-input">
+              <input id="announce-text" type="text" placeholder="Server announcement..." />
+            </div>
+            <div id="announce-dashboard-list" class="announce-dashboard-list"></div>
+          </article>
+
+          <article class="dashboard-panel dashboard-events-panel">
+            <header>
+              <div>
+                <span class="panel-heading-icon"></span>
+                <strong>Live Events</strong>
+                <small>Recent joins, commands, kills, and warnings.</small>
+              </div>
+            </header>
+            <div id="live-feed" class="event-feed dashboard-event-feed"></div>
+          </article>
+
+          <article class="dashboard-panel dashboard-info-panel">
+            <header>
+              <div>
+                <span class="panel-heading-icon"></span>
+                <strong>Server Information</strong>
+              </div>
+            </header>
+            <div id="dashboard-server-info" class="dashboard-info-list"></div>
+          </article>
+        </section>
+
+        <section class="dashboard-lower-grid">
+          <article class="dashboard-panel dashboard-changelog-panel">
+            <header>
+              <div>
+                <span class="panel-heading-icon"></span>
+                <strong>Development Changelog</strong>
+                <small>Server updates, fixes, and new features posted by the team.</small>
+              </div>
+              <div class="dashboard-changelog-actions">
+                <button class="btn-sm owner-only hidden" type="button" id="dashboard-add-changelog-btn">Add Update</button>
+                <button class="btn-sm" type="button" id="dashboard-view-changelog-btn">View All →</button>
+              </div>
+            </header>
+            <div id="dashboard-changelog-feed" class="dashboard-changelog-feed"></div>
+          </article>
+          <article class="dashboard-panel dashboard-community-card">
+            <div>
+              <strong>The Isle<br />Lives Here</strong>
+              <span>Community · Survival · Evolution</span>
+              <p>"More than a server.<br />A community."</p>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <div id="tab-serverload" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Server Load</h1>
+            <p class="page-subtitle">Live host, process, disk and network telemetry.</p>
+          </div>
+          <div class="header-actions serverload-header-actions">
+            <span id="serverload-updated" class="load-updated">Waiting for load sample...</span>
+            <button class="btn-sm" id="serverload-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="stats-row serverload-summary-row">
+          <div class="stat-card serverload-summary-card serverload-summary-cpu">
+            <span class="serverload-summary-icon"></span>
+            <div>
+              <div class="stat-label">System CPU</div>
+              <div class="stat-value" id="load-cpu">-</div>
+              <div class="load-util-track"><span id="load-cpu-bar"></span></div>
+            </div>
+          </div>
+          <div class="stat-card serverload-summary-card serverload-summary-game">
+            <span class="serverload-summary-icon"></span>
+            <div>
+              <div class="stat-label">Game CPU</div>
+              <div class="stat-value" id="load-game-cpu">-</div>
+              <div class="load-util-track"><span id="load-game-cpu-bar"></span></div>
+            </div>
+          </div>
+          <div class="stat-card serverload-summary-card serverload-summary-memory">
+            <span class="serverload-summary-icon"></span>
+            <div>
+              <div class="stat-label">RAM Used</div>
+              <div class="stat-value" id="load-memory">-</div>
+              <div class="load-util-track"><span id="load-memory-bar"></span></div>
+            </div>
+          </div>
+          <div class="stat-card serverload-summary-card serverload-summary-network">
+            <span class="serverload-summary-icon"></span>
+            <div>
+              <div class="stat-label">Network In / Out</div>
+              <div class="stat-value" id="load-network">-</div>
+              <small id="load-network-note">Live throughput</small>
+            </div>
+          </div>
+        </div>
+        <div class="env-grid server-load-grid">
+          <div class="env-card serverload-panel serverload-process-panel">
+            <div class="section-title">Game Server Process</div>
+            <div id="load-game-process" class="load-detail-list"></div>
+          </div>
+          <div class="env-card serverload-panel serverload-process-panel">
+            <div class="section-title">Bot / API Process</div>
+            <div id="load-bot-process" class="load-detail-list"></div>
+          </div>
+          <div class="env-card serverload-panel">
+            <div class="section-title">Host Resources</div>
+            <div id="load-host-detail" class="load-detail-list"></div>
+          </div>
+          <div class="env-card serverload-panel">
+            <div class="section-title">Network Throughput</div>
+            <div id="load-network-detail" class="load-detail-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Players -->
+      <div id="tab-players" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Online Players</h1>
+            <p class="page-subtitle">View live players and perform administrative actions.</p>
+          </div>
+          <div class="header-actions players-header-actions">
+            <input id="players-search-input" type="search" placeholder="Search name or Steam ID">
+            <button class="btn-sm" id="players-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <section class="players-table-panel">
+          <div id="players-error" class="players-error hidden">
+            <strong>Player list unavailable</strong>
+            <span>Online players could not be loaded.</span>
+            <button class="btn-sm" type="button" id="players-retry-btn">Retry</button>
+          </div>
+          <div class="players-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Steam</th><th>Name</th><th>Dino</th><th>Status</th><th>Role</th><th>Actions</th></tr></thead>
+              <tbody id="players-tbody"></tbody>
+            </table>
+          </div>
+          <div id="players-empty" class="empty-msg hidden">No players online. Connected players will appear here.</div>
+        </section>
+        <div id="player-detail-panel" class="modal-overlay player-detail-overlay hidden">
+          <div class="modal-box player-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+            <div class="detail-header">
+              <div>
+                <span id="detail-name"></span>
+                <code id="detail-steam"></code>
+              </div>
+              <button class="btn-sm" id="detail-close-btn" title="Close">×</button>
+            </div>
+            <div id="detail-content"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-maptracker" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Map Tracker</h1>
+            <p class="page-subtitle">Track your route across Bosch Island.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-primary" id="map-tracker-start-btn">Start Tracking</button>
+            <button class="btn-sm" id="map-tracker-overlay-btn">Show Overlay</button>
+            <button class="btn-sm" id="map-tracker-clear-btn">Clear Route</button>
+            <button class="btn-sm hidden" id="map-tracker-gift-header-btn">Gift Map Tracker</button>
+          </div>
+        </div>
+        <div class="map-tracker-toolbar">
+          <div class="map-layer-controls" aria-label="Map overlay controls">
+            <button type="button" class="map-layer-toggle" data-map-layer="names">Names</button>
+            <button type="button" class="map-layer-toggle" data-map-layer="migration_zones">Migration Zones</button>
+            <button type="button" class="map-layer-toggle" data-map-layer="mass_migrations">Mass Migrations</button>
+            <button type="button" class="map-layer-toggle" data-map-layer="patrol_zones">Patrol Zones</button>
+            <button type="button" class="map-layer-toggle" data-map-layer="sanctuaries">Sanctuaries</button>
+            <button type="button" class="map-layer-toggle" data-map-filter="grayscale">B&amp;W Map</button>
+          </div>
+          <div id="map-tracker-live-pill" class="map-tracker-pill map-tracker-pill--idle">
+            <span class="map-tracker-pill-dot"></span>
+            <span id="map-tracker-live-label">Idle</span>
+          </div>
+        </div>
+        <div id="map-tracker-status" class="map-tracker-status">Tracking is stopped.</div>
+        <div id="map-tracker-root"></div>
+      </div>
+
+      <!-- Environment -->
+      <div id="tab-environment" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Environment</h1>
+            <p class="page-subtitle">Control world conditions, server utilities and gameplay zones.</p>
+          </div>
+        </div>
+        <div class="environment-dashboard">
+          <section class="environment-section environment-world-section">
+            <div class="environment-section-heading">
+              <div>
+                <span>World Controls</span>
+                <p>Set live world time and weather conditions.</p>
+              </div>
+            </div>
+            <div class="environment-world-grid">
+          <div class="env-card environment-card environment-time-card">
+            <div class="section-title">Time of Day</div>
+            <div class="tod-display">
+              <span id="env-tod-label">--:--</span>
+              <small id="env-tod-period">World time</small>
+            </div>
+            <div class="tod-presets">
+              <button class="btn-sm env-preset" data-hour="6">Dawn</button>
+              <button class="btn-sm env-preset" data-hour="10">Morning</button>
+              <button class="btn-sm env-preset" data-hour="12">Noon</button>
+              <button class="btn-sm env-preset" data-hour="16">Afternoon</button>
+              <button class="btn-sm env-preset" data-hour="19">Dusk</button>
+              <button class="btn-sm env-preset" data-hour="22">Night</button>
+              <button class="btn-sm env-preset" data-hour="0">Midnight</button>
+            </div>
+            <div class="tod-custom">
+              <label class="env-label">Custom Hour (0–24)</label>
+              <div class="tod-slider-scale"><span>00</span><span>24</span></div>
+              <input id="env-tod-slider" type="range" min="0" max="24" step="0.25" value="12" class="tod-slider" />
+            </div>
+          </div>
+          <div class="env-card environment-card environment-weather-card">
+            <div class="section-title">Weather</div>
+            <div class="tod-presets">
+              <button class="btn-sm env-weather" data-preset="clear">Clear</button>
+              <button class="btn-sm env-weather" data-preset="partlycloudy">Partly Cloudy</button>
+              <button class="btn-sm env-weather" data-preset="cloudy">Cloudy</button>
+              <button class="btn-sm env-weather" data-preset="overcast">Overcast</button>
+              <button class="btn-sm env-weather" data-preset="foggy">Foggy</button>
+              <button class="btn-sm env-weather" data-preset="rain">Rain</button>
+              <button class="btn-sm env-weather" data-preset="heavyrain">Heavy Rain</button>
+              <button class="btn-sm env-weather" data-preset="thunderstorm">Thunderstorm</button>
+              <button class="btn-sm env-weather" data-preset="duststorm">Dust Storm</button>
+            </div>
+          </div>
+            </div>
+          </section>
+
+          <section class="environment-section environment-utility-section">
+            <div class="environment-section-heading">
+              <div>
+                <span>Server Utilities</span>
+                <p>Maintenance actions affecting the live world.</p>
+              </div>
+            </div>
+            <div class="env-card environment-card environment-utility-card">
+              <div>
+                <strong>Clear Corpses World</strong>
+                <p>Run the world corpse cleanup for the current server.</p>
+              </div>
+              <button class="btn-sm" id="clear-corpses-btn">Clear World</button>
+            </div>
+            <div class="env-card environment-card environment-utility-card">
+              <div>
+                <strong>Clear Corpses Around</strong>
+                <p>Run corpse cleanup around where your admin camera or player is looking.</p>
+              </div>
+              <button class="btn-sm" id="clear-corpses-around-btn">Clear Around</button>
+            </div>
+          </section>
+
+          <section class="environment-section environment-announcement-section">
+            <div class="environment-section-heading">
+              <div>
+                <span>Announcement Presets</span>
+                <p>Save messages for quick use from the Dashboard.</p>
+              </div>
+            </div>
+            <div class="env-card environment-card environment-announcement-card">
+              <label>
+                <span>Title</span>
+                <input id="announce-title-input" type="text" placeholder="Server Restart" />
+              </label>
+              <label>
+                <span>Message</span>
+                <input id="announce-msg-input" type="text" placeholder="Message text" />
+              </label>
+              <button class="btn-primary" id="announce-save-btn">Save Preset</button>
+            </div>
+          </section>
+
+          <section class="environment-section environment-zone-section">
+            <div class="environment-section-heading">
+              <div>
+                <span>Zone Management</span>
+                <p>Manage live gameplay zones without expanding the entire page.</p>
+              </div>
+            </div>
+            <div class="environment-zone-grid">
+          <div class="env-card environment-card environment-zone-card">
+            <div class="environment-zone-card-header">
+              <div>
+                <div class="section-title">Migration Zones</div>
+                <p class="env-hint">Control migration availability and labels.</p>
+              </div>
+              <strong id="zones-count">-- zones</strong>
+            </div>
+            <div id="zones-list" class="zones-list"></div>
+          </div>
+
+          <div class="env-card environment-card environment-zone-card">
+            <div class="environment-zone-card-header">
+              <div>
+                <div class="section-title">Sanctuary Zones</div>
+                <p class="env-hint">Manage sanctuary names and teleport targets.</p>
+              </div>
+              <strong id="sanc-count">-- zones</strong>
+            </div>
+            <div id="sanc-list" class="zones-list"></div>
+          </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="tab-ai" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>AI Management</h1>
+            <p class="page-subtitle">Control AI spawning, population limits and available species.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-sm" id="ai-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="ai-control-dashboard">
+          <div class="ai-summary-row">
+            <div class="stat-card ai-summary-card ai-summary-status">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">AI Status</span>
+              <strong class="stat-value" id="ai-summary-status">Awaiting state</strong>
+              <small id="ai-summary-status-note">Spawning state pending</small>
+            </div>
+            <div class="stat-card ai-summary-card ai-summary-live">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Live AI</span>
+              <strong class="stat-value" id="ai-summary-live">--</strong>
+              <small>Current population</small>
+            </div>
+            <div class="stat-card ai-summary-card ai-summary-cap">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">AI Cap</span>
+              <strong class="stat-value" id="ai-summary-cap">--</strong>
+              <small>Population limit</small>
+            </div>
+            <div class="stat-card ai-summary-card ai-summary-density">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Spawn Density</span>
+              <strong class="stat-value" id="ai-summary-density">--</strong>
+              <small>Density multiplier</small>
+            </div>
+          </div>
+
+          <div class="ai-control-grid">
+
+          <div class="env-card ai-control-card ai-spawning-card">
+            <div class="section-title">AI Spawning</div>
+            <p class="env-hint">Enable or disable native AI spawning for this server.</p>
+            <div class="ai-spawning-body">
+              <p>Native AI spawning controls ambient AI creatures across the current server.</p>
+              <div class="ai-state-row">
+                <span>Status</span>
+                <strong id="ai-spawning-status" class="ai-status-pill">Awaiting state</strong>
+              </div>
+              <div class="ai-action-row">
+                <span id="ai-toggle-status"></span>
+                <button class="btn-primary" id="ai-toggle-btn">…</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="env-card ai-control-card ai-population-card">
+            <div class="section-title">Population Controls</div>
+            <p class="env-hint">Adjust live AI population limits and spawn density.</p>
+            <div class="ai-population-grid">
+              <div class="ai-control-block">
+                <div>
+                  <span>AI Cap</span>
+                  <p>Automatically purge AI when the live population exceeds this limit.</p>
+                </div>
+                <div class="ai-control-input-row">
+                  <div class="ai-live-mini">
+                    <span>Live</span>
+                    <strong id="ai-live-count">--</strong>
+                  </div>
+                  <input id="ai-cap-input" type="number" min="0" max="500" step="1" value="100" />
+                  <button class="btn-sm" id="ai-cap-btn">Apply Cap</button>
+                </div>
+                <small>Set to 0 to disable the population cap.</small>
+                <span id="ai-cap-status"></span>
+              </div>
+              <div class="ai-control-block">
+                <div>
+                  <span>Spawn Density</span>
+                  <p>Multiplier applied to the base AI spawn density.</p>
+                </div>
+                <div class="ai-control-input-row">
+                  <input id="ai-density-input" type="number" min="0.0001" max="1" step="0.0001" value="0.001" />
+                  <button class="btn-sm" id="ai-density-btn">Apply Density</button>
+                </div>
+                <small>Server default: 0.001</small>
+                <span id="ai-density-status"></span>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <div class="env-card ai-control-card ai-classes-card">
+            <div class="ai-classes-header">
+              <div>
+                <div class="section-title">Disabled AI Classes</div>
+                <p class="env-hint">Disabled species will not spawn. Changes are applied through RCON.</p>
+              </div>
+              <strong id="ai-classes-disabled-count">-- disabled</strong>
+            </div>
+            <div id="ai-classes-grid"></div>
+            <div class="ai-classes-footer">
+              <span id="ai-classes-status"></span>
+              <button class="btn-primary" id="ai-classes-btn">Apply Changes</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="tab-scripts" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Scripts</h1>
+            <p class="page-subtitle">Manage server automation, gameplay services and scheduled processes.</p>
+          </div>
+          <div class="header-actions scripts-header-actions">
+            <input id="scripts-search-input" type="search" placeholder="Search scripts...">
+            <button class="btn-sm" id="scripts-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="scripts-summary-row">
+          <div class="stat-card scripts-summary-card scripts-summary-total">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Total Services</span>
+            <strong class="stat-value" id="scripts-summary-total">--</strong>
+            <small>Configured services</small>
+          </div>
+          <div class="stat-card scripts-summary-card scripts-summary-running">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Running</span>
+            <strong class="stat-value" id="scripts-summary-running">--</strong>
+            <small>Active services</small>
+          </div>
+          <div class="stat-card scripts-summary-card scripts-summary-stopped">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Stopped</span>
+            <strong class="stat-value" id="scripts-summary-stopped">--</strong>
+            <small>Inactive services</small>
+          </div>
+          <div class="stat-card scripts-summary-card scripts-summary-disabled">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Disabled</span>
+            <strong class="stat-value" id="scripts-summary-disabled">--</strong>
+            <small>Unavailable / disabled</small>
+          </div>
+        </div>
+        <div class="scripts-section-heading">
+          <div>
+            <span>Server Services</span>
+            <p>Runtime controls and current service health.</p>
+          </div>
+        </div>
+        <div id="scripts-grid" class="scripts-grid">
+          <div class="env-card script-card" data-script-title="sanctuary anti-camping">
+            <div class="section-title">Sanctuary Anti-Camping</div>
+            <p class="env-hint">Runtime controls for adult sanctuary anti-camping.</p>
+            <div class="script-card-meta">
+              <span id="sanc-script-state" class="script-state">Loading</span>
+              <span id="sanc-script-counter">Heartbeat pending</span>
+            </div>
+            <div id="sanc-script-pending" class="script-pending hidden">
+              <div class="script-pending-title">Pending settings approval</div>
+              <div id="sanc-script-pending-meta" class="script-pending-meta"></div>
+              <div class="script-pending-actions">
+                <button class="btn-primary" id="sanc-script-review-btn">Review</button>
+              </div>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="sanc-script-start-btn">Start</button>
+              <button class="btn-sm" id="sanc-script-stop-btn">Stop</button>
+              <button class="btn-sm" id="sanc-script-restart-btn">Restart</button>
+              <button class="btn-sm" id="sanc-script-settings-btn">Settings</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="gameplay rules group limits mutations">
+            <div class="section-title">Gameplay Rules</div>
+            <p class="env-hint">Runtime controls for dinosaur group limits and server mutation availability.</p>
+            <div class="script-card-meta">
+              <span id="gameplay-rules-state" class="script-state">Loading</span>
+              <span id="gameplay-rules-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-sm" id="gameplay-rules-settings-btn">Settings</button>
+              <button class="btn-sm" id="gameplay-rules-refresh-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="player commands food unstuck public in-game commands">
+            <div class="section-title">Player Commands</div>
+            <p class="env-hint">Public in-game commands for players, currently including !food and !unstuck.</p>
+            <div class="script-card-meta">
+              <span id="player-commands-state" class="script-state">Loading</span>
+              <span id="player-commands-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="player-commands-start-btn">Start</button>
+              <button class="btn-sm" id="player-commands-stop-btn">Stop</button>
+              <button class="btn-sm" id="player-commands-restart-btn">Restart</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="invite listener fresh spawn teleport inviteid toggleinvite">
+            <div class="section-title">Invite Listener</div>
+            <p class="env-hint">Runtime controls for fresh-spawn teleport invites captured by the in-game command queue.</p>
+            <div class="script-card-meta">
+              <span id="invite-listener-state" class="script-state">Loading</span>
+              <span id="invite-listener-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="invite-listener-start-btn">Start</button>
+              <button class="btn-sm" id="invite-listener-stop-btn">Stop</button>
+              <button class="btn-sm" id="invite-listener-restart-btn">Restart</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="points service rewards points dino classes">
+            <div class="section-title">Points Service</div>
+            <p class="env-hint">Runtime controls for interval point rewards by current dinosaur class and !points balance checks.</p>
+            <div class="script-card-meta">
+              <span id="points-service-state" class="script-state">Loading</span>
+              <span id="points-service-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="points-service-start-btn">Start</button>
+              <button class="btn-sm" id="points-service-stop-btn">Stop</button>
+              <button class="btn-sm" id="points-service-restart-btn">Restart</button>
+              <button class="btn-sm" id="points-service-settings-btn">Settings</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="weather cycle custom weather fog thunderstorm rain clear">
+            <div class="section-title">Weather Cycle</div>
+            <p class="env-hint">Runtime controls for weighted custom weather and native weather override prevention.</p>
+            <div class="script-card-meta">
+              <span id="weather-cycle-state" class="script-state">Loading</span>
+              <span id="weather-cycle-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="weather-cycle-start-btn">Start</button>
+              <button class="btn-sm" id="weather-cycle-stop-btn">Stop</button>
+              <button class="btn-sm" id="weather-cycle-restart-btn">Restart</button>
+              <button class="btn-sm" id="weather-cycle-settings-btn">Settings</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="interaction watch mixpack mixed species group limits warnings">
+            <div class="section-title">Interaction Watch</div>
+            <p class="env-hint">Runtime watcher for mixed-species close groups. Warns players through in-game DMs.</p>
+            <div class="script-card-meta">
+              <span id="interaction-watch-state" class="script-state">Loading</span>
+              <span id="interaction-watch-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="interaction-watch-start-btn">Start</button>
+              <button class="btn-sm" id="interaction-watch-stop-btn">Stop</button>
+              <button class="btn-sm" id="interaction-watch-restart-btn">Restart</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="species control population limiter nesting allowedclasses dinosaur limits baby cull">
+            <div class="section-title">Species Control</div>
+            <p class="env-hint">Runtime population limiter that disables nesting for species at their configured caps.</p>
+            <div class="script-card-meta">
+              <span id="species-control-state" class="script-state">Loading</span>
+              <span id="species-control-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-primary" id="species-control-start-btn">Start</button>
+              <button class="btn-sm" id="species-control-stop-btn">Stop</button>
+              <button class="btn-sm" id="species-control-restart-btn">Restart</button>
+              <button class="btn-sm" id="species-control-check-btn">Check Now</button>
+              <button class="btn-sm" id="species-control-settings-btn">Settings</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="server restart schedule maintenance warnings watchdog">
+            <div class="section-title">Server Restart</div>
+            <p class="env-hint">Automated restart warnings, server save, five-minute downtime, and watchdog recovery.</p>
+            <div class="script-card-meta">
+              <span id="server-restart-state" class="script-state">Loading</span>
+              <span id="server-restart-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-sm" id="server-restart-settings-btn">Settings</button>
+              <button class="btn-sm" id="server-restart-skip-btn">Skip Next Restart</button>
+              <button class="btn-sm" id="server-restart-refresh-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="env-card script-card" data-script-title="species group limits maxgroupsize herd pack caps">
+            <div class="section-title">Species Group Limits</div>
+            <p class="env-hint">Per-species herd and pack caps applied to live dinosaurs every few seconds.</p>
+            <div class="script-card-meta">
+              <span id="species-group-limits-state" class="script-state">Loading</span>
+              <span id="species-group-limits-counter">Status pending</span>
+            </div>
+            <div class="tod-presets" style="margin:.75rem 0">
+              <button class="btn-sm" id="species-group-limits-settings-btn">Settings</button>
+              <button class="btn-sm" id="species-group-limits-refresh-btn">Refresh</button>
+            </div>
+          </div>
+          <div id="scripts-empty" class="empty-msg hidden" style="grid-column:1/-1">No scripts match your search.</div>
+        </div>
+      </div>
+
+      <!-- Airdrops -->
+      <div id="tab-airdrops" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Body Drop</h1>
+            <p class="page-subtitle">Deploy AI corpses across the map for carnivore feeding events.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-sm" id="airdrops-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="bodydrop-dashboard">
+          <div class="bodydrop-upper-grid">
+          <section class="env-card bodydrop-card bodydrop-launch-card">
+            <div class="section-title">Launch Body Drop</div>
+            <p class="env-hint">Spawn AI corpses across the map and notify players through server chat.</p>
+            <div class="bodydrop-form-grid">
+              <label class="bodydrop-field">
+                <span>Corpse Count</span>
+                <input id="airdrop-count" type="number" min="1" max="50" value="10" />
+                <small>Number of AI corpses to spawn.</small>
+              </label>
+              <label class="bodydrop-field">
+                <span>Scatter Radius</span>
+                <span class="bodydrop-input-with-unit">
+                  <input id="airdrop-radius" type="number" min="0" max="2500" value="250" />
+                  <em>metres</em>
+                </span>
+                <small>Maximum scatter distance used when placing corpses.</small>
+              </label>
+              <label class="bodydrop-toggle-row">
+                <span>
+                  <strong>Per Player Distribution</strong>
+                  <small>Spawn corpses relative to the current player population.</small>
+                </span>
+                <input type="checkbox" id="airdrop-per-player" />
+              </label>
+            </div>
+            <div id="airdrop-per-player-hint" class="env-hint bodydrop-inline-hint hidden">Per-player mode caps corpse count at 10.</div>
+            <div class="bodydrop-launch-footer">
+              <span>This action will spawn corpses on the live server and notify players.</span>
+              <button class="btn-primary" id="airdrop-launch-btn">Drop Corpses</button>
+            </div>
+            <div id="airdrop-launch-status" class="airdrop-status hidden"></div>
+          </section>
+          <section class="env-card bodydrop-card bodydrop-summary-card">
+            <div class="section-title">Drop Summary</div>
+            <div class="bodydrop-summary-list">
+              <div>
+                <span>Corpses</span>
+                <strong id="airdrop-summary-count">10</strong>
+              </div>
+              <div>
+                <span>Radius</span>
+                <strong id="airdrop-summary-radius">250 m</strong>
+              </div>
+              <div>
+                <span>Distribution</span>
+                <strong id="airdrop-summary-mode">Map-wide</strong>
+              </div>
+              <div>
+                <span>Server</span>
+                <strong id="airdrop-summary-server">Current server</strong>
+              </div>
+            </div>
+            <div class="bodydrop-live-callout">
+              <strong>Live Server Action</strong>
+              <span>Players will be notified when the drop is launched.</span>
+            </div>
+          </section>
+          </div>
+          <section class="env-card bodydrop-card bodydrop-history-card">
+            <div class="bodydrop-history-header">
+              <div>
+                <div class="section-title">Body Drop History</div>
+                <p class="env-hint">Recent body drop events triggered on this server.</p>
+              </div>
+              <strong id="airdrops-history-count">0 drops</strong>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Time</th><th>Count</th><th>Radius (m)</th><th>Triggered By</th></tr></thead>
+              <tbody id="airdrops-tbody"></tbody>
+            </table>
+            <div id="airdrops-empty" class="empty-msg hidden">No body drops yet. Body drop events will appear here after they are triggered.</div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Admins -->
+      <div id="tab-voice" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Proximity Voice</h1>
+            <p class="page-subtitle">Configure proximity voice and audio settings.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-primary" id="voice-connect-btn">Connect</button>
+            <button class="btn-sm" id="voice-reset-btn">Reset Voice</button>
+            <button class="btn-sm" id="voice-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="voice-status-bar" id="voice-status-bar">
+          <span id="voice-status-icon">⚪</span>
+          <span class="voice-status-copy">
+            <strong id="voice-status-text">Disconnected</strong>
+            <small id="voice-status-detail">Voice is currently disconnected</small>
+          </span>
+          <span id="voice-talking-indicator" style="display:none">🎙 Speaking</span>
+        </div>
+
+        <div class="voice-settings" id="voice-settings">
+          <section class="voice-panel voice-devices-panel">
+            <header>
+              <div>
+                <strong>Audio Devices</strong>
+                <small>Select input, output, and activation behaviour.</small>
+              </div>
+            </header>
+            <div class="voice-device-grid">
+              <label class="voice-field voice-field-wide">
+                <span>Microphone</span>
+                <select id="voice-mic-select"></select>
+                <small id="voice-active-device-label"></small>
+                <div class="voice-meter-wrap">
+                  <div class="voice-meter-heading">
+                    <span>Input level</span>
+                    <span id="voice-meter-label"></span>
+                  </div>
+                  <div id="voice-meter-bar">
+                    <div id="voice-meter-fill"></div>
+                  </div>
+                </div>
+              </label>
+              <label class="voice-field voice-field-wide">
+                <span>Speaker</span>
+                <select id="voice-speaker-select"></select>
+              </label>
+              <label id="voice-ptt-label" class="voice-field voice-ptt-field">
+                <span>Push-to-talk button</span>
+                <button class="btn-sm" id="voice-ptt-bind-btn">Space</button>
+                <small id="voice-controller-status"></small>
+              </label>
+            </div>
+          </section>
+
+          <section class="voice-panel voice-settings-panel">
+            <header>
+              <div>
+                <strong>Voice Settings</strong>
+                <small>Adjust local voice behaviour and playback.</small>
+              </div>
+            </header>
+            <div class="voice-settings-grid">
+              <label class="voice-field">
+                <span>Voice Volume</span>
+                <div class="voice-range-row">
+                  <input type="range" id="voice-remote-volume-slider" min="0" max="120" step="5" value="100">
+                  <span id="voice-remote-volume-label">100%</span>
+                </div>
+              </label>
+              <label class="voice-field">
+                <span>Input Gain</span>
+                <div class="voice-range-row">
+                  <input type="range" id="voice-gain-slider" min="0" max="200" step="5" value="100">
+                  <span id="voice-gain-label">100%</span>
+                </div>
+              </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-gate-enabled">
+              <span>Noise Gate</span>
+            </label>
+              <label class="hidden voice-field" id="voice-gate-field">
+                <span>Noise Gate Threshold</span>
+                <div class="voice-range-row">
+                  <input type="range" id="voice-gate-slider" min="0" max="60" step="1" value="0">
+                  <span id="voice-gate-label">Off</span>
+                </div>
+              </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-ns-toggle">
+              <span>Noise Suppression</span>
+            </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-ec-toggle" checked>
+              <span>Echo Cancellation</span>
+            </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-agc-toggle">
+              <span>Auto Gain Control</span>
+            </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-ptt-beep-toggle" checked>
+              <span>PTT beeps <small style="color:#666">(local only)</small></span>
+            </label>
+            <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-streaming-toggle">
+                <span>Streaming mode <small>(lower upload)</small></span>
+            </label>
+            <label id="voice-caption-field" class="voice-toggle-label hidden">
+              <input type="checkbox" id="voice-caption-toggle" aria-describedby="voice-caption-status">
+              <span>In game subtitles <small>English · on this device</small></span>
+            </label>
+            <small id="voice-caption-status" class="hidden" role="status"></small>
+              <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-monitor-toggle">
+                <span>Monitor mic <small>(use headphones)</small></span>
+            </label>
+              <label class="voice-toggle-label">
+              <input type="checkbox" id="voice-self-echo-toggle" checked>
+                <span>Self echo <small>(zone effects)</small></span>
+            </label>
+            </div>
+          </section>
+
+          <!-- Owner-only: Global Voice Bitrate ─────────────────────────── -->
+          <section id="voice-global-bitrate-section" class="voice-panel hidden">
+            <header>
+              <div>
+                <strong>Global Voice Bitrate</strong>
+              </div>
+            </header>
+            <div class="voice-settings-grid" style="gap:8px">
+              <label class="voice-field">
+                <span>Bitrate</span>
+                <div class="voice-range-row">
+                  <select id="voice-global-bitrate-select" style="flex:1;background:#1a1a1a;color:#e0e0e0;border:1px solid #444;border-radius:4px;padding:4px 8px">
+                    <option value="16000">16 kbps</option>
+                    <option value="20000">20 kbps</option>
+                    <option value="24000">24 kbps</option>
+                    <option value="28000">28 kbps</option>
+                    <option value="32000" selected>32 kbps</option>
+                    <option value="40000">40 kbps</option>
+                    <option value="48000">48 kbps</option>
+                    <option value="56000">56 kbps</option>
+                    <option value="64000">64 kbps</option>
+                  </select>
+                  <span id="voice-global-bitrate-current" style="font-size:12px;color:#aaa;white-space:nowrap">Global: 32 kbps</span>
+                </div>
+              </label>
+              <div style="display:flex;align-items:center;gap:10px">
+                <button id="voice-global-bitrate-apply" class="btn-sm">Apply Globally</button>
+                <span id="voice-global-bitrate-status" style="font-size:12px;color:#aaa"></span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="voice-active-speakers" class="voice-active-speakers hidden" aria-live="polite"></div>
+
+        <div class="voice-controls" id="voice-controls" style="display:none">
+          <button class="btn-sm" id="voice-mute-self-btn" disabled>PTT Ready</button>
+          <button class="btn-danger" id="voice-disconnect-btn">Disconnect</button>
+        </div>
+
+        <section class="voice-admin-section voice-admin-only hidden">
+          <div class="voice-admin-heading">
+            <h2>Voice Administration</h2>
+            <p>Monitor connected players and configure proximity voice environments.</p>
+          </div>
+
+          <div class="voice-admin-status-grid">
+            <div id="voice-proximity-status" class="voice-proximity-status">Proximity engine not loaded yet.</div>
+            <div id="voice-health-status" class="voice-health-status">Voice health not loaded yet.</div>
+            <div id="voice-nearby-diagnostics" class="voice-proximity-status">No nearby voice diagnostics yet.</div>
+          </div>
+
+          <div class="voice-participants-panel">
+            <div class="voice-participants-header">
+              <div>
+                <div class="section-header">Connected Players</div>
+                <small>Distance gain follows your positions, even between transmissions. A dash means a current position is unavailable.</small>
+              </div>
+              <input id="voice-participant-search" type="search" placeholder="Search name or Steam ID" autocomplete="off" spellcheck="false">
+            </div>
+            <table class="data-table" id="voice-participants-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Steam</th>
+                  <th>Distance gain</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="voice-participants-body">
+                <tr><td colspan="5" style="text-align:center;color:#666">No players in voice</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+        <div class="voice-zone-panel">
+          <div class="voice-zone-heading">
+            <div>
+              <div class="section-header">Voice Effect Zones</div>
+              <small>Configure saved proximity voice environments.</small>
+            </div>
+          </div>
+          <div class="voice-zone-layout">
+            <div class="voice-zone-editor">
+              <div class="voice-zone-group">
+                <div class="voice-zone-saved-title">Zone</div>
+              <div class="voice-zone-row">
+                <input id="voice-zone-name" type="text" placeholder="Zone name" />
+                <select id="voice-zone-effect">
+                  <option value="cave_reverb">Cave Reverb</option>
+                  <option value="tunnel_echo">Tunnel Echo</option>
+                  <option value="open_valley_echo">Open Valley Echo</option>
+                  <option value="muffle">Muffled</option>
+                  <option value="radio_echo">Radio Echo</option>
+                </select>
+              </div>
+              </div>
+              <div class="voice-zone-group">
+                <div class="voice-zone-saved-title">Height</div>
+              <div class="voice-zone-row">
+                <input id="voice-zone-minz" type="number" placeholder="Min Z" />
+                <input id="voice-zone-maxz" type="number" placeholder="Max Z" />
+              </div>
+              </div>
+              <div class="voice-zone-group">
+                <div class="voice-zone-saved-title">Position</div>
+              <div class="voice-zone-row">
+                <select id="voice-zone-player"></select>
+                <button class="btn-sm" id="voice-zone-add-point">+ Add Player Position</button>
+                <button class="btn-sm" id="voice-zone-undo">Undo</button>
+              </div>
+              <div id="voice-zone-status" class="voice-zone-status">Waiting for live positions...</div>
+              </div>
+              <div class="voice-zone-group">
+                <div class="voice-zone-saved-title">Actions</div>
+              <div class="voice-zone-actions">
+                <button class="btn-primary" id="voice-zone-save">Save Zone</button>
+                <button class="btn-sm" id="voice-zone-preview">Preview In Game</button>
+                <button class="btn-sm" id="voice-zone-new">New</button>
+                <button class="btn-danger" id="voice-zone-delete">Delete Selected</button>
+              </div>
+              <div id="voice-zone-points" class="voice-zone-points">No points yet.</div>
+              </div>
+              <div class="voice-zone-group">
+                <div class="voice-zone-saved-title">Saved Zones</div>
+                <div id="voice-zone-saved-status" class="voice-zone-status">Saved maps not loaded yet.</div>
+                <div id="voice-zone-list" class="voice-zone-list"></div>
+              </div>
+            </div>
+            <div class="voice-zone-map-wrap">
+              <div class="voice-zone-map-toolbar">
+                <span>Wheel to zoom · drag to pan</span>
+                <button class="btn-sm" id="voice-zone-reset-view">Fit View</button>
+              </div>
+              <canvas id="voice-zone-canvas" width="680" height="420"></canvas>
+              <div class="voice-zone-hint">2D world view. Polygons use X/Y, with Min Z and Max Z for height.</div>
+            </div>
+          </div>
+        </div>
+        </section>
+      </div>
+
+      <div id="tab-admins" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Admin Management</h1>
+            <p class="page-subtitle">Manage staff access and administrative roles.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-sm" id="admins-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="admins-dashboard">
+          <div class="admins-summary-row">
+            <div class="stat-card admins-summary-card admins-summary-total">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Total Staff</span>
+              <strong class="stat-value" id="admins-summary-total">--</strong>
+              <small>Configured accounts</small>
+            </div>
+            <div class="stat-card admins-summary-card admins-summary-owner">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Owners</span>
+              <strong class="stat-value" id="admins-summary-owner">--</strong>
+              <small>Owner access</small>
+            </div>
+            <div class="stat-card admins-summary-card admins-summary-lead">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Lead Admins</span>
+              <strong class="stat-value" id="admins-summary-lead-admin">--</strong>
+              <small>Lead admin access</small>
+            </div>
+            <div class="stat-card admins-summary-card admins-summary-admin">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Admins</span>
+              <strong class="stat-value" id="admins-summary-admin">--</strong>
+              <small>Admin access</small>
+            </div>
+            <div class="stat-card admins-summary-card admins-summary-trial">
+              <div class="dashboard-stat-icon"></div>
+              <span class="stat-label">Trial Admins</span>
+              <strong class="stat-value" id="admins-summary-trial-admin">--</strong>
+              <small>Trial admin access</small>
+            </div>
+          </div>
+          <section class="env-card admins-card admins-add-card">
+            <div class="section-title">Add Staff Member</div>
+            <p class="env-hint">Grant administrative access to a Steam account.</p>
+            <div class="add-admin-form">
+              <label>
+                <span>Steam ID</span>
+                <input id="new-admin-steam" type="text" placeholder="17-digit Steam ID" />
+                <small>The Steam account that will receive staff access.</small>
+              </label>
+              <label>
+                <span>Display Name</span>
+                <input id="new-admin-name" type="text" placeholder="Name" />
+                <small>Optional display name for the staff directory.</small>
+              </label>
+              <label>
+                <span>Role</span>
+                <select id="new-admin-role">
+                  <option value="admin">Admin</option>
+                  <option value="trial_admin">Trial Admin</option>
+                  <option value="lead_admin">Lead Admin</option>
+                  <option value="owner">Owner</option>
+                </select>
+              </label>
+              <button class="btn-primary" id="add-admin-btn">Add Staff Member</button>
+            </div>
+          </section>
+          <section class="env-card admins-card admins-directory-card">
+            <div class="admins-directory-header">
+              <div>
+                <div class="section-title">Staff Directory</div>
+                <p class="env-hint">Accounts currently authorised to access administrative tools.</p>
+              </div>
+              <input id="admins-search-input" type="search" placeholder="Search staff..." />
+            </div>
+            <div id="admins-error" class="admins-error hidden">
+              <strong>Staff list unavailable</strong>
+              <span>Administrative accounts could not be loaded.</span>
+              <button class="btn-sm" type="button" id="admins-retry-btn">Retry</button>
+            </div>
+            <div class="admins-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Steam</th><th>Name</th><th>Role</th><th>Actions</th></tr></thead>
+                <tbody id="admins-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div id="token-result" class="token-result hidden"></div>
+      </div>
+
+      <!-- Analytics -->
+      <div id="tab-analytics" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Analytics</h1>
+            <p class="page-subtitle">Player activity, population trends and gameplay telemetry.</p>
+          </div>
+          <div class="header-actions">
+            <select id="analytics-period" class="compact-input">
+              <option value="24">Last 24 hours</option>
+              <option value="72">Last 3 days</option>
+              <option value="168">Last 7 days</option>
+              <option value="720">Last 30 days</option>
+            </select>
+            <button class="btn-sm" id="analytics-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="analytics-summary">
+          <div class="analytics-stat analytics-stat-current"><div class="dashboard-stat-icon"></div><small>Online Now</small><span id="analytics-current">—</span><em id="analytics-current-note">Awaiting data</em></div>
+          <div class="analytics-stat analytics-stat-peak"><div class="dashboard-stat-icon"></div><small>Peak Online</small><span id="analytics-peak">—</span><em id="analytics-peak-note">Awaiting data</em></div>
+          <div class="analytics-stat analytics-stat-average"><div class="dashboard-stat-icon"></div><small>Average Online</small><span id="analytics-average">—</span><em id="analytics-average-note">Awaiting data</em></div>
+          <div class="analytics-stat analytics-stat-unique"><div class="dashboard-stat-icon"></div><small>Unique Players</small><span id="analytics-unique">—</span><em id="analytics-unique-note">Awaiting data</em></div>
+          <div class="analytics-stat analytics-stat-deaths"><div class="dashboard-stat-icon"></div><small>Total Deaths</small><span id="analytics-deaths">—</span><em id="analytics-deaths-note">Awaiting data</em></div>
+          <div class="analytics-stat analytics-stat-dino"><div class="dashboard-stat-icon"></div><small>Most Active Class</small><span id="analytics-top-dino">—</span><em id="analytics-top-dino-note">No class data</em></div>
+        </div>
+        <div id="analytics-data-status" class="analytics-data-status"><strong>Data Coverage</strong><span>Loading analytics...</span></div>
+        <div id="analytics-error" class="analytics-error hidden">
+          <strong>Analytics unavailable</strong>
+          <span>Telemetry could not be loaded.</span>
+          <button class="btn-sm" type="button" id="analytics-retry-btn">Retry</button>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-card analytics-card-wide">
+            <div class="analytics-card-title">Concurrent Players</div>
+            <div class="analytics-card-subtitle">Online population over the selected period.</div>
+            <div class="analytics-chart-body">
+              <canvas id="chart-players" height="300"></canvas>
+              <div class="analytics-empty-state"><strong>No reliable data</strong><span>Analytics have not collected enough snapshots for this period yet.</span></div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-card-title">Unique Arrivals</div>
+            <div class="analytics-card-subtitle">Distinct players starting a session in each time bucket.</div>
+            <div class="analytics-chart-body">
+              <canvas id="chart-unique" height="240"></canvas>
+              <div class="analytics-empty-state"><strong>No reliable data</strong><span>Not enough snapshots exist for this period yet.</span></div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-card-title">Deaths</div>
+            <div class="analytics-card-subtitle">Recorded deaths in each time bucket.</div>
+            <div class="analytics-chart-body">
+              <canvas id="chart-deaths" height="240"></canvas>
+              <div class="analytics-empty-state"><strong>No reliable data</strong><span>Not enough snapshots exist for this period yet.</span></div>
+            </div>
+          </div>
+          <div class="analytics-card analytics-card-wide">
+            <div class="analytics-card-title analytics-card-title-row">
+              <span>Active Dinosaurs</span>
+              <select id="analytics-dino-filter" class="compact-input">
+                <option value="">All classes</option>
+              </select>
+            </div>
+            <div class="analytics-card-subtitle">Average concurrent players by dinosaur class.</div>
+            <div class="analytics-chart-body">
+              <canvas id="chart-dinos" height="280"></canvas>
+              <div class="analytics-empty-state"><strong>No reliable data</strong><span>Analytics have not collected enough dinosaur snapshots for this period yet.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Points Payout Events -->
+      <div id="tab-adminlog" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Points Payout Events</h1>
+            <p class="page-subtitle">Automatic points awarded by the Points Service.</p>
+          </div>
+          <div class="header-actions adminlog-header-actions">
+            <button class="btn-sm" id="adminlog-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="adminlog-dashboard">
+          <section class="env-card adminlog-panel adminlog-payout-panel">
+            <div class="adminlog-panel-header">
+              <div>
+                <span>Recent payouts</span>
+              </div>
+              <strong id="points-payout-count">0 payouts</strong>
+            </div>
+            <div id="points-payout-list" class="event-feed"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="tab-bans" class="tab hidden">
+        <div class="page-header">
+          <div>
+            <h1>Active Bans</h1>
+            <p class="page-subtitle">Search player and device bans, including players who are offline.</p>
+          </div>
+          <div class="header-actions bans-header-actions">
+            <input id="bans-search-input" class="compact-input" type="search" placeholder="SteamID, player, reason or linked account..." />
+            <button class="btn-sm" id="bans-refresh-btn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="bans-summary-row">
+          <div class="stat-card bans-summary-card bans-summary-active">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Active Bans</span>
+            <strong class="stat-value" id="bans-count">0</strong>
+            <small>Total matching records</small>
+          </div>
+          <div class="stat-card bans-summary-card bans-summary-player">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Player Bans</span>
+            <strong class="stat-value" id="bans-player-count">0</strong>
+            <small>Direct account bans</small>
+          </div>
+          <div class="stat-card bans-summary-card bans-summary-device">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Device Bans</span>
+            <strong class="stat-value" id="bans-device-count">0</strong>
+            <small>Device-linked bans</small>
+          </div>
+          <div class="stat-card bans-summary-card bans-summary-linked">
+            <div class="dashboard-stat-icon"></div>
+            <span class="stat-label">Linked Accounts</span>
+            <strong class="stat-value" id="bans-linked-count">0</strong>
+            <small>Linked IDs in results</small>
+          </div>
+        </div>
+        <div class="env-card bans-registry-panel">
+          <div class="ban-registry-summary">
+            <div>
+              <strong>Ban Registry</strong>
+              <span>Full Unban clears player and device bans across all servers.</span>
+            </div>
+            <span id="bans-result-count">0 active bans</span>
+          </div>
+          <div class="ban-registry-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Layers</th>
+                  <th>Reason</th>
+                  <th>Started</th>
+                  <th>Expires</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="bans-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="livekit-client.umd.js"></script>
+  <script src="map-tracker-data.js"></script>
+  <script src="browser-preview-shim.js"></script>
+  <script src="version-compare.js"></script>
+<script src="voice-spatial.js"></script>
+<script src="voice-zone-echo.js"></script>
+<script src="voice-state-policy.js"></script>
+<script src="voice-capture-plan.js"></script>
+<script src="voice-ptt.js"></script>
+<script src="voice-captions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

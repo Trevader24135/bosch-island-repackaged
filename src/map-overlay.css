@@ -1,0 +1,334 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #e8eaf0;
+  font-family: "Segoe UI", sans-serif;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  -webkit-app-region: no-drag;
+}
+
+.map-overlay-shell {
+  -webkit-app-region: no-drag;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(226, 232, 240, 0.22);
+  border-radius: 18px;
+  background: rgba(12, 16, 24, 0.32);
+  backdrop-filter: blur(5px);
+  box-sizing: border-box;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+}
+
+.map-overlay-titlebar {
+  -webkit-app-region: no-drag;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.map-overlay-drag-handle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(8, 13, 22, 0.54);
+  color: #7dd3fc;
+  cursor: move;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+  text-transform: uppercase;
+}
+
+.map-overlay-titlebar strong {
+  -webkit-app-region: no-drag;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 122px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(8, 13, 22, 0.54);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+.map-overlay-title-actions {
+  -webkit-app-region: no-drag;
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.map-overlay-titlebar button,
+.overlay-zoom-controls button,
+.overlay-layer-controls button {
+  -webkit-app-region: no-drag;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.62);
+  color: #e8eaf0;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 7px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 360px) {
+  .map-overlay-titlebar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  .map-overlay-titlebar strong {
+    max-width: 78px;
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  .map-overlay-title-actions {
+    gap: 3px;
+  }
+
+  .map-overlay-titlebar button {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  .map-overlay-drag-handle {
+    top: 24px;
+    padding: 3px 8px;
+    font-size: 8px;
+  }
+}
+
+#overlay-lock-btn.is-active,
+#overlay-resize-btn.is-active {
+  color: #bae6fd;
+}
+
+body.is-overlay-locked .map-overlay-shell {
+  border-color: rgba(34, 197, 94, 0.28);
+  background: rgba(12, 16, 24, 0.24);
+}
+
+body.is-overlay-resize-mode .map-overlay-shell {
+  border-color: rgba(56, 189, 248, 0.52);
+}
+
+body.is-overlay-resize-mode .overlay-map svg {
+  cursor: default;
+}
+
+body.is-overlay-resize-mode .overlay-zoom-controls {
+  display: none;
+}
+
+.overlay-controlled-resize {
+  -webkit-app-region: no-drag;
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 45;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(125, 211, 252, 0.72);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+.overlay-controlled-resize::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 12px;
+  height: 12px;
+  border-right: 2px solid #bae6fd;
+  border-bottom: 2px solid #bae6fd;
+  border-radius: 1px;
+}
+
+body.is-overlay-resize-mode .overlay-controlled-resize {
+  display: block;
+}
+
+.overlay-layer-controls {
+  display: none;
+  position: absolute;
+  top: 40px;
+  right: 8px;
+  width: 176px;
+  z-index: 25;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  overflow: hidden;
+  padding: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  background: rgba(10, 16, 27, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.overlay-layer-controls.is-open {
+  display: grid;
+}
+
+.overlay-zoom-controls {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 25;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  opacity: 0.88;
+}
+
+.overlay-layer-controls button.is-active,
+.overlay-zoom-controls button.is-active {
+  background: #38bdf8;
+  color: #082f49;
+}
+
+.overlay-layer-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 9px;
+  text-align: left;
+}
+
+.overlay-layer-controls button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.overlay-layer-controls button.is-active::after {
+  background: #082f49;
+}
+
+.overlay-status {
+  display: none;
+}
+
+.overlay-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  background: #0b315f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.overlay-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  background: #0b315f;
+}
+
+.overlay-map.is-dragging svg {
+  cursor: grabbing;
+}
+
+.map-overlay-image.is-grayscale {
+  filter: grayscale(1) contrast(1.08) brightness(0.96);
+}
+
+.map-overlay-label {
+  fill: #fff7ed;
+  stroke: rgba(15, 23, 42, 0.95);
+  stroke-width: 3px;
+  paint-order: stroke fill;
+  font-size: 11px;
+  font-weight: 900;
+  opacity: 0.78;
+}
+
+.map-overlay-zone {
+  fill: rgba(34, 197, 94, 0.28);
+  stroke: rgba(16, 185, 129, 0.75);
+  stroke-width: 2px;
+}
+
+.map-overlay-zone--migration-zones {
+  fill: rgba(14, 165, 233, 0.13);
+  stroke: rgba(56, 189, 248, 0.58);
+}
+.map-overlay-zone--mass-migrations {
+  fill: rgba(168, 85, 247, 0.18);
+  stroke: rgba(216, 180, 254, 0.7);
+  stroke-width: 2.2px;
+}
+.map-overlay-zone--patrol-zones {
+  fill: rgba(245, 158, 11, 0.16);
+  stroke: rgba(251, 191, 36, 0.62);
+}
+.map-overlay-zone--sanctuaries {
+  fill: rgba(132, 204, 22, 0.18);
+  stroke: rgba(190, 242, 100, 0.68);
+}
+
+.map-overlay-trail {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.72;
+}
+
+.map-overlay-dot {
+  fill: #22c55e;
+  stroke: #f8fafc;
+  stroke-width: 2px;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.75));
+}

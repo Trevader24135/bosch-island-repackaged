@@ -1,0 +1,51 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+body {
+  font-family: "Segoe UI", sans-serif;
+  color: #fff;
+  pointer-events: none;
+  user-select: none;
+}
+#captions {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 3px;
+}
+.caption {
+  flex: none;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 10px 4px;
+  border-radius: 5px;
+  background: rgba(11, 14, 17, 0.91);
+  font-size: clamp(15px, 3.2vw, 18px);
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.speaker {
+  display: inline-block;
+  max-width: min(38vw, 16ch);
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #ffe1a9;
+  font-weight: 700;
+}
+.speech {
+  font-weight: 550;
+}

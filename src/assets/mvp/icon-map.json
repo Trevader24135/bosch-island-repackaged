@@ -1,0 +1,61 @@
+{
+  "navigation": [
+    "dashboard",
+    "players",
+    "storage",
+    "server-load",
+    "map-tracker",
+    "environment",
+    "ai",
+    "scripts",
+    "events",
+    "kill-feed",
+    "bans",
+    "admin-log",
+    "airdrops",
+    "voice",
+    "analytics"
+  ],
+  "actions": [
+    "announce",
+    "kick-player",
+    "ban-player",
+    "restart-ai",
+    "clear-corpses",
+    "save-world"
+  ],
+  "stats": [
+    "players",
+    "ai-status",
+    "kills",
+    "exploits",
+    "server"
+  ],
+  "status": [
+    "online",
+    "offline",
+    "warning",
+    "running",
+    "stopped",
+    "scheduled",
+    "connecting"
+  ],
+  "player": [
+    "vitals",
+    "growth",
+    "mutations",
+    "skin",
+    "powers"
+  ],
+  "interface": [
+    "search",
+    "notifications",
+    "settings",
+    "copy",
+    "close",
+    "chevron-down",
+    "chevron-right",
+    "external-link",
+    "refresh"
+  ]
+}

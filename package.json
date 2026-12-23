@@ -1,0 +1,19 @@
+{
+    "name": "isle-repackaged",
+    "version": "1.0.353",
+    "description": "Bosch Island",
+    "author": "GoryHoles",
+    "contributors": [ {"name": "Trevor Klingler"} ],
+    "main": "main.js",
+    "dependencies": {
+        "koffi": "^3.1.0",
+        "livekit-client": "^2.19.1",
+        "node-hid": "^3.3.0",
+        "qrcode": "^1.5.4",
+        "uiohook-napi": "^1.5.5"
+    },
+    "installGuid": "e852dde9-dcc0-5941-a9db-1719975368de",
+    "scripts": {
+        "start": "electron ."
+    }
+}

@@ -1,0 +1,20 @@
+/* Bosch Island Admin MVP */
+:root {
+  --bi-bg: #080d12;
+  --bi-surface: #0d151d;
+  --bi-surface-2: #121d27;
+  --bi-border: #20303c;
+  --bi-border-soft: rgba(148,170,188,.15);
+  --bi-text: #f2f6f8;
+  --bi-muted: #91a3b3;
+  --bi-blue: #3494ff;
+  --bi-green: #1fe38b;
+  --bi-red: #ff4d5a;
+  --bi-amber: #f5b93f;
+  --bi-violet: #9a67ff;
+  --bi-bronze: #c78c55;
+  --bi-radius-sm: 6px;
+  --bi-radius: 10px;
+  --bi-radius-lg: 14px;
+  --bi-shadow: 0 10px 30px rgba(0,0,0,.28);
+}
